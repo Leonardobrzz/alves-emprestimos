@@ -1,5 +1,5 @@
-const CACHE = 'alves-v1';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/logo.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
+const CACHE = 'alves-v3';
+const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/logo.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/config.json', '/vendor/supabase.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -1,0 +1,5 @@
+{
+  "supabaseUrl": "https://nlljtwaiyxpzuiezqddj.supabase.co",
+  "supabaseAnonKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sbGp0d2FpeXhwenVpZXpxZGRqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NTE1MDUsImV4cCI6MjExMjEyNzUwNX0.mSxvmQF0e_xU8elHQ3PlK7sqSvH1rd6W_605IRz-4-g",
+  "vapidPublicKey": "BP8z4VBRgxM4EzGkRFL59Gw-M1i5HJzFmrUvaVi-L3crLltRVV-bmW_lNQI4HUZ40r9keCl5wKQvFrtwDqSHe7A"
+}
