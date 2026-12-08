@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Alves Empréstimos</title>
+<meta name="description" content="Controle de empréstimos, juros e cobranças.">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Alves">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<style>
+/* Estilo iOS: cinza agrupado, cartões brancos, azul do sistema, fonte SF. */
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--card2:light-dark(#f2f2f7,#2c2c2e);--ink:light-dark(#000,#fff);--mute:light-dark(#6e6e73,#98989f);--line:light-dark(#e5e5ea,#38383a);--blue:light-dark(#007aff,#0a84ff);--green:light-dark(#248a3d,#30d158);--orange:light-dark(#c93400,#ff9f0a);--red:light-dark(#d70015,#ff453a);--fill:light-dark(#e3e3e8,#1c1c1e)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 55%,transparent);outline-offset:2px;border-radius:10px}
+.wrap{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) max(16px,4vw,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom))}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Login */
+.auth{min-height:100svh;display:grid;place-items:center;padding:24px}
+.auth form{width:100%;max-width:380px;text-align:center}
+.auth img{width:96px;height:96px;border-radius:22px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.auth h1{font-size:30px;margin:18px 0 4px;letter-spacing:-.02em}
+.auth p{color:var(--mute);margin:0 0 24px}
+.auth .grp{text-align:start}
+.cta{width:100%;background:var(--blue);color:#fff;border-radius:14px;font-weight:600;min-height:50px}
+.err{color:var(--red);font-size:14px;min-height:20px;margin:10px 0}
+
+/* Topo */
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:16px 4px 14px}
+.top h1{font-size:34px;line-height:1.05;margin:0;font-weight:700;letter-spacing:-.02em}
+.top p{margin:4px 0 0;color:var(--mute);font-size:15px}
+.brand{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--mute);margin-bottom:6px}
+.brand img{width:30px;height:30px;border-radius:7px;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.tb{display:flex;gap:8px;flex:none}
+.circ{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.add{background:var(--blue);color:#fff;font-size:28px;line-height:1;box-shadow:0 6px 18px color-mix(in srgb,var(--blue) 35%,transparent)}
+.gear{background:var(--fill);color:var(--ink)}
+.gear svg{width:22px;height:22px}
+
+/* Resumo */
+.hero{border-radius:22px;padding:22px;color:#fff;background:linear-gradient(150deg,#1d1d1f 0%,#2c2c2e 55%,#3a3a3c 100%);position:relative;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.18)}
+.hero::after{content:"";position:absolute;inset:-40% -30% auto auto;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(10,132,255,.45),transparent 65%)}
+.hero>*{position:relative;z-index:1}
+.hero small{font-size:14px;opacity:.7}
+.big{font-size:clamp(36px,10vw,48px);font-weight:700;letter-spacing:-.03em;line-height:1.05;margin:4px 0 14px}
+.bar{height:8px;border-radius:8px;background:rgba(255,255,255,.14);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#30d158,#64d2ff);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.barl{display:flex;justify-content:space-between;font-size:13px;opacity:.75;margin-top:8px;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.stat{background:var(--card);border-radius:16px;padding:12px 14px}
+.stat span{display:block;font-size:13px;color:var(--mute)}
+.stat b{display:block;font-size:19px;font-weight:600;margin-top:2px;overflow:hidden;text-overflow:ellipsis}
+.alert{display:none;margin-top:12px;border-radius:16px;padding:14px 16px;background:color-mix(in srgb,var(--orange) 14%,var(--card));font-size:15px;gap:10px;align-items:center;text-align:start;width:100%}
+.alert.on{display:flex}
+.alert .dot{width:10px;height:10px;border-radius:50%;background:var(--orange);flex:none}
+.alert.info{background:color-mix(in srgb,var(--blue) 12%,var(--card))}
+.alert.info .dot{background:var(--blue)}
+@media(max-width:420px){.stat b{font-size:16px}.stat{padding:10px 11px}}
+
+/* Lista */
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--fill);border-radius:11px;padding:3px;margin:22px 0 10px}
+.seg button{min-height:34px;border-radius:9px;font-size:14px;font-weight:500}
+.seg button[aria-pressed=true]{background:light-dark(#fff,#636366);box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.search{width:100%;height:40px;border:0;border-radius:11px;background:var(--fill);padding:0 14px;font-size:16px;margin-bottom:14px}
+.list{background:var(--card);border-radius:18px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 16px;width:100%;text-align:start;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;left:68px;right:0;height:1px;background:var(--line)}
+.row:active{background:var(--card2)}
+.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:16px;color:#fff;flex:none}
+.rm{flex:1}
+.rm b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rm span{font-size:14px;color:var(--mute)}
+.rv{text-align:end}
+.rv b{display:block;font-weight:600}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:20px;margin-top:2px;white-space:nowrap}
+.p-ok{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
+.p-late{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.p-soon{background:color-mix(in srgb,var(--orange) 16%,transparent);color:var(--orange)}
+.p-open{background:var(--card2);color:var(--mute)}
+.empty{padding:44px 24px;text-align:center;color:var(--mute)}
+.empty img{width:72px;height:72px;border-radius:16px;margin-bottom:10px;opacity:.9}
+.empty h3{color:var(--ink);margin:0 0 4px;font-size:19px}
+
+/* Folhas */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s;z-index:10}
+.sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:640px;max-height:92vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.9,.25,1);z-index:11;padding:8px 16px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+.open .scrim{opacity:1;pointer-events:auto}
+.sheet.on{transform:none}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 6px}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sh h2{font-size:17px;margin:0;font-weight:600}
+.lnk{color:var(--blue);font-size:17px;padding:0 4px;text-decoration:none}
+.lnk.b{font-weight:600}
+.grp{background:var(--card);border-radius:14px;margin:0 0 18px;overflow:hidden}
+.grp label,.fl{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px;position:relative}
+.grp>*+*::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--line)}
+.grp label>span{flex:none;width:9.5em;font-size:16px}
+.grp input,.grp textarea{flex:1;border:0;background:none;font-size:16px;text-align:end;padding:12px 0;outline:none}
+.grp textarea{text-align:start;resize:vertical;min-height:70px}
+.gh{font-size:13px;color:var(--mute);margin:0 16px 6px}
+.gf{font-size:13px;color:var(--mute);margin:-12px 16px 18px}
+.calc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:-6px 0 18px}
+.calc div{background:var(--card);border-radius:14px;padding:10px 12px}
+.calc span{font-size:12px;color:var(--mute);display:block}
+.calc b{font-size:16px}
+.proof{display:flex;align-items:center;gap:12px;padding:12px 16px}
+.proof img{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;background:var(--card2)}
+.danger{width:100%;background:var(--card);color:var(--red);border-radius:14px;font-size:17px}
+.dh{text-align:center;padding:10px 0 18px}
+.dh .av{width:72px;height:72px;font-size:28px;margin:0 auto 10px}
+.dh h3{margin:0;font-size:24px}
+.dh .big{color:var(--ink);font-size:38px;margin:6px 0 4px}
+.kv{display:flex;justify-content:space-between;gap:12px;min-height:46px;align-items:center;padding:0 16px;position:relative;font-size:16px}
+.kv span:first-child{color:var(--mute)}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.acts button,.acts a{background:var(--card);border-radius:14px;color:var(--blue);font-size:13px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 4px;text-decoration:none;min-height:66px}
+.acts svg{width:22px;height:22px}
+.big-img{width:100%;border-radius:14px;display:block;margin-bottom:18px;background:var(--card)}
+.sw{appearance:none;width:51px;height:31px;border-radius:16px;background:var(--line);position:relative;flex:none!important;transition:background .2s;padding:0!important;cursor:pointer}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.sw:checked{background:#34c759}.sw:checked::after{transform:translateX(20px)}
+.fl button{flex:1;text-align:start;color:var(--blue);font-size:16px}
+.toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:light-dark(#1c1c1e,#f2f2f7);color:light-dark(#fff,#000);padding:12px 18px;border-radius:14px;font-size:15px;opacity:0;transition:.25s;z-index:20;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:420px){.grp label>span{width:8em;font-size:15px}}
+</style>
+</head>
+<body>
+
+<main class="auth" id="auth" hidden>
+  <form id="authForm">
+    <img src="/icons/icon-512.png" alt="">
+    <h1>Alves Empréstimos</h1>
+    <p id="authSub">Entre para ver seus empréstimos.</p>
+    <div class="grp">
+      <label><span>E-mail</span><input id="aEmail" type="email" autocomplete="email" required placeholder="voce@email.com"></label>
+      <label><span>Senha</span><input id="aPass" type="password" autocomplete="current-password" required minlength="6" placeholder="mínimo 6"></label>
+    </div>
+    <button class="cta" id="aBtn">Entrar</button>
+    <div class="err" id="aErr" role="alert"></div>
+    <button type="button" class="lnk" id="aToggle">Criar conta</button>
+  </form>
+</main>
+
+<div class="wrap" id="app" hidden>
+<header class="top">
+  <div><div class="brand"><img src="/icons/logo.svg" alt=""><span>Alves</span></div><h1>Empréstimos</h1><p id="today">Hoje</p></div>
+  <div class="tb">
+    <button class="circ gear" id="setBtn" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
+    <button class="circ add" id="addBtn" aria-label="Novo empréstimo">+</button>
+  </div>
+</header>
+
+<section class="hero" aria-label="Resumo">
+  <small>Total a receber</small>
+  <div class="big num" id="hTotal">R$ 0,00</div>
+  <div class="bar"><i id="hBar"></i></div>
+  <div class="barl"><span id="hRec">Recebido R$ 0,00</span><span id="hPct">0%</span></div>
+</section>
+<div class="stats">
+  <div class="stat"><span>Emprestado</span><b class="num" id="sLent">R$ 0</b></div>
+  <div class="stat"><span>Lucro previsto</span><b class="num" id="sProfit" style="color:var(--green)">R$ 0</b></div>
+  <div class="stat"><span>Atrasado</span><b class="num" id="sLate" style="color:var(--red)">R$ 0</b></div>
+</div>
+<button class="alert" id="alert"><span class="dot"></span><span id="alertTx"></span></button>
+<button class="alert info" id="pushHint"><span class="dot"></span><span id="pushHintTx">Ative as notificações para ser avisado no dia de receber.</span></button>
+
+<nav class="seg" id="seg" aria-label="Filtro">
+  <button data-f="pend" aria-pressed="true">Pendentes</button>
+  <button data-f="late" aria-pressed="false">Atrasados</button>
+  <button data-f="done" aria-pressed="false">Recebidos</button>
+  <button data-f="all" aria-pressed="false">Todos</button>
+</nav>
+<input class="search" id="q" type="search" placeholder="Buscar por nome" aria-label="Buscar por nome">
+<div class="list" id="list"><div class="empty">Carregando…</div></div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<section class="sheet" id="form" role="dialog" aria-modal="true" aria-labelledby="fT">
+  <div class="grab"></div>
+  <div class="sh"><button class="lnk" data-close>Cancelar</button><h2 id="fT">Novo empréstimo</h2><button class="lnk b" id="save">Salvar</button></div>
+  <div class="grp">
+    <label><span>Nome</span><input id="fName" autocomplete="off" placeholder="Quem pegou"></label>
+    <label><span>WhatsApp</span><input id="fPhone" inputmode="tel" placeholder="(84) 99999-0000"></label>
+  </div>
+  <p class="gh">Valores</p>
+  <div class="grp">
+    <label><span>Valor emprestado</span><input id="fAmt" inputmode="decimal" placeholder="R$ 0,00"></label>
+    <label><span>Juros (%)</span><input id="fPct" inputmode="decimal" placeholder="0"></label>
+    <label><span>Valor a receber</span><input id="fTot" inputmode="decimal" placeholder="R$ 0,00"></label>
+    <label><span>Já recebido</span><input id="fPaid" inputmode="decimal" placeholder="R$ 0,00"></label>
+  </div>
+  <div class="calc">
+    <div><span>Lucro</span><b class="num" id="cProfit">R$ 0,00</b></div>
+    <div><span>Percentual</span><b class="num" id="cPct">0%</b></div>
+    <div><span>Falta receber</span><b class="num" id="cLeft">R$ 0,00</b></div>
+  </div>
+  <p class="gh">Datas</p>
+  <div class="grp">
+    <label><span>Emprestado em</span><input id="fStart" type="date"></label>
+    <label><span>Receber em</span><input id="fDue" type="date"></label>
+  </div>
+  <p class="gh">Comprovante</p>
+  <div class="grp">
+    <div class="proof"><img id="fImg" alt="" hidden><button class="lnk" id="fPick" type="button">Anexar foto ou PDF</button><input id="fFile" type="file" accept="image/*,application/pdf" hidden></div>
+  </div>
+  <div class="grp"><label><textarea id="fNote" placeholder="Observações"></textarea></label></div>
+  <button class="danger" id="del" hidden>Excluir empréstimo</button>
+</section>
+
+<section class="sheet" id="det" role="dialog" aria-modal="true" aria-label="Detalhes">
+  <div class="grab"></div>
+  <div class="sh"><button class="lnk" data-close>Fechar</button><h2></h2><button class="lnk b" id="edit">Editar</button></div>
+  <div id="detBody"></div>
+</section>
+
+<section class="sheet" id="set" role="dialog" aria-modal="true" aria-labelledby="sT">
+  <div class="grab"></div>
+  <div class="sh"><span style="width:60px"></span><h2 id="sT">Ajustes</h2><button class="lnk b" data-close>OK</button></div>
+  <p class="gh">Cobrança</p>
+  <div class="grp"><label><span>Juros padrão (%)</span><input id="defPct" inputmode="decimal"></label></div>
+  <p class="gf">Usado automaticamente em cada novo empréstimo. Você pode mudar em cada um.</p>
+  <p class="gh">Notificações</p>
+  <div class="grp">
+    <label><span>Avisar às 9h</span><input type="checkbox" class="sw" id="pushSw"></label>
+    <div class="fl"><button id="pushTest">Enviar notificação de teste</button></div>
+  </div>
+  <p class="gf" id="pushNote">Avisa na véspera, no dia e enquanto estiver atrasado.</p>
+  <p class="gh">Conta</p>
+  <div class="grp"><div class="kv"><span>E-mail</span><b id="meEmail" style="font-weight:500;overflow:hidden;text-overflow:ellipsis"></b></div></div>
+  <button class="danger" id="logout">Sair</button>
+</section>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+const money=v=>brl.format(+v||0);
+const pnum=s=>{s=String(s||'').replace(/[^\d,.-]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return parseFloat(s)||0};
+const fmtIn=v=>v?(+v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'';
+const fmtPct=p=>(+p).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
+const pad=n=>String(n).padStart(2,'0');
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const pd=s=>{const[y,m,d]=(s||'').split('-').map(Number);return y?new Date(y,m-1,d):null};
+const days=s=>{const d=pd(s);if(!d)return null;return Math.round((d-pd(todayStr()))/864e5)};
+const dfmt=s=>{const d=pd(s);return d?d.toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined}).replace('.',''):'—'};
+const COLS=['#ff375f','#ff9f0a','#30b0c7','#5e5ce6','#34c759','#007aff','#af52de','#ff6482'];
+const col=n=>{let h=0;for(const c of n||'')h=(h*31+c.charCodeAt(0))>>>0;return COLS[h%COLS.length]};
+const ini=n=>(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const ls={get:(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+
+let sb,cfg,user,loans=[],filter=ls.get('emp-f','pend'),cur=null,draft={},signup=false;
+const defPct=()=>pnum(ls.get('emp-defpct','40'));
+let tt;const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2600)};
+
+$('#today').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase());
+
+/* ---------- dados ---------- */
+const fromRow=r=>({id:r.id,name:r.name,phone:r.phone||'',amount:+r.amount,pct:+r.pct,total:+r.total,paid:+r.paid||0,start:r.start_date||'',due:r.due_date||'',note:r.note||'',proof:r.proof_path?{path:r.proof_path,type:r.proof_type||''}:null,done:r.done});
+const toRow=l=>({name:l.name,phone:l.phone||null,amount:l.amount,pct:l.pct,total:l.total,paid:l.paid||0,start_date:l.start||null,due_date:l.due||null,note:l.note||null,proof_path:l.proof?.path||null,proof_type:l.proof?.type||null,done:!!l.done});
+async function load(){
+  const {data,error}=await sb.from('loans').select('*').order('due_date',{ascending:true,nullsFirst:false});
+  if(error){toast('Sem conexão. Mostrando o último salvo.');try{loans=JSON.parse(ls.get('emp-cache','[]'))}catch{}}
+  else{loans=data.map(fromRow);ls.set('emp-cache',JSON.stringify(loans))}
+  render();openFromHash();
+}
+async function put(l){
+  const row=toRow(l);
+  const q=l.id?sb.from('loans').update(row).eq('id',l.id).select().single():sb.from('loans').insert(row).select().single();
+  const {data,error}=await q;
+  if(error){toast('Não foi possível salvar.');return null}
+  const n=fromRow(data);const i=loans.findIndex(x=>x.id===n.id);if(i>=0)loans[i]=n;else loans.push(n);
+  ls.set('emp-cache',JSON.stringify(loans));render();return n;
+}
+async function remove(l){
+  const {error}=await sb.from('loans').delete().eq('id',l.id);
+  if(error){toast('Não foi possível excluir.');return}
+  if(l.proof?.path)sb.storage.from('comprovantes').remove([l.proof.path]);
+  loans=loans.filter(x=>x.id!==l.id);render();toast('Empréstimo excluído');
+}
+const urlCache={};
+async function signed(path){if(urlCache[path])return urlCache[path];const {data}=await sb.storage.from('comprovantes').createSignedUrl(path,3600);return urlCache[path]=data?.signedUrl||''}
+
+/* ---------- lista ---------- */
+const left=l=>Math.max(0,(+l.total||0)-(+l.paid||0));
+const status=l=>{if(l.done||left(l)<=0.004)return'done';const d=days(l.due);if(d===null)return'open';if(d<0)return'late';if(d<=3)return'soon';return'open'};
+const pillOf=l=>{const s=status(l),d=days(l.due);
+  if(s==='done')return'<span class="pill p-ok">Recebido</span>';
+  if(s==='late')return`<span class="pill p-late">${-d} dia${-d>1?'s':''} atrasado</span>`;
+  if(s==='soon')return`<span class="pill p-soon">${d===0?'Vence hoje':d===1?'Amanhã':'Em '+d+' dias'}</span>`;
+  return`<span class="pill p-open">${esc(dfmt(l.due))}</span>`};
+
+function render(){
+  const act=loans.filter(l=>status(l)!=='done');
+  const tot=loans.reduce((a,l)=>a+(+l.total||0),0);
+  const paid=loans.reduce((a,l)=>a+(status(l)==='done'?(+l.total||0):Math.min(+l.paid||0,+l.total||0)),0);
+  $('#hTotal').textContent=money(act.reduce((a,l)=>a+left(l),0));
+  const pc=tot?Math.round(paid/tot*100):0;
+  $('#hBar').style.width=pc+'%';$('#hPct').textContent=pc+'% recebido';$('#hRec').textContent='Recebido '+money(paid);
+  $('#sLent').textContent=money(act.reduce((a,l)=>a+(+l.amount||0),0));
+  $('#sProfit').textContent=money(loans.reduce((a,l)=>a+((+l.total||0)-(+l.amount||0)),0));
+  const late=act.filter(l=>status(l)==='late'),soon=act.filter(l=>status(l)==='soon');
+  $('#sLate').textContent=money(late.reduce((a,l)=>a+left(l),0));
+  const msg=[];
+  if(late.length)msg.push(`${late.length} atrasado${late.length>1?'s':''}`);
+  if(soon.length)msg.push(`${soon.length} vence${soon.length>1?'m':''} em até 3 dias`);
+  $('#alert').classList.toggle('on',!!msg.length);$('#alertTx').textContent=msg.join(' · ')+' — toque para ver';
+  document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===filter));
+  const q=$('#q').value.trim().toLowerCase();
+  const rows=loans.filter(l=>{const s=status(l);return filter==='all'||(filter==='pend'&&s!=='done')||(filter==='late'&&s==='late')||(filter==='done'&&s==='done')}).filter(l=>!q||l.name.toLowerCase().includes(q));
+  rows.sort((a,b)=>filter==='done'?(b.due||'').localeCompare(a.due||''):(a.due||'9').localeCompare(b.due||'9'));
+  if(!rows.length){$('#list').innerHTML=`<div class="empty"><img src="/icons/icon-192.png" alt=""><h3>${loans.length?'Nada por aqui':'Nenhum empréstimo ainda'}</h3><div>${loans.length?'Nenhum empréstimo neste filtro.':'Toque em + para registrar o primeiro.'}</div></div>`;return}
+  $('#list').innerHTML=rows.map(l=>`<button class="row" data-id="${esc(l.id)}"><span class="av" style="background:${col(l.name)}">${esc(ini(l.name))}</span><span class="rm"><b>${esc(l.name)}</b><span>Emprestou ${esc(money(l.amount))}${+l.pct?' · '+esc(fmtPct(l.pct)):''}</span></span><span class="rv"><b class="num">${esc(money(status(l)==='done'?l.total:left(l)))}</b>${pillOf(l)}</span></button>`).join('');
+}
+
+/* ---------- folhas ---------- */
+const open=el=>{document.body.classList.add('open');el.classList.add('on')};
+const close=()=>{document.body.classList.remove('open');document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'));if(location.hash)history.replaceState(null,'',location.pathname)};
+$('#scrim').onclick=close;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=close);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+function calc(){const a=pnum($('#fAmt').value),t=pnum($('#fTot').value),p=pnum($('#fPaid').value);
+  $('#cProfit').textContent=money(t-a);$('#cPct').textContent=a?fmtPct((t-a)/a*100):'0%';$('#cLeft').textContent=money(Math.max(0,t-p))}
+const fromPct=()=>{const a=pnum($('#fAmt').value),p=pnum($('#fPct').value);$('#fTot').value=a?fmtIn(a*(1+p/100)):'';calc()};
+$('#fAmt').oninput=fromPct;$('#fPct').oninput=fromPct;
+$('#fTot').oninput=()=>{const a=pnum($('#fAmt').value),t=pnum($('#fTot').value);$('#fPct').value=a?(+((t-a)/a*100).toFixed(2)).toLocaleString('pt-BR'):'';calc()};
+$('#fPaid').oninput=calc;
+['#fAmt','#fTot','#fPaid'].forEach(s=>$(s).addEventListener('blur',e=>{if(e.target.value)e.target.value=fmtIn(pnum(e.target.value))}));
+
+async function showProof(p){const img=$('#fImg');
+  if(p&&p.type.startsWith('image/')){img.src=p.preview||await signed(p.path);img.hidden=false}else img.hidden=true;
+  $('#fPick').textContent=p?(p.type==='application/pdf'?'PDF anexado · trocar':'Trocar comprovante'):'Anexar foto ou PDF'}
+
+function openForm(l){
+  cur=l||null;draft={proof:l?.proof||null};
+  $('#fT').textContent=l?'Editar':'Novo empréstimo';
+  $('#fName').value=l?.name||'';$('#fPhone').value=l?.phone||'';
+  $('#fAmt').value=fmtIn(l?.amount);$('#fPct').value=l?(+l.pct?(+l.pct).toLocaleString('pt-BR'):''):defPct().toLocaleString('pt-BR');
+  $('#fTot').value=fmtIn(l?.total);$('#fPaid').value=fmtIn(l?.paid);
+  $('#fStart').value=l?.start||todayStr();$('#fDue').value=l?.due||'';$('#fNote').value=l?.note||'';
+  $('#del').hidden=!l;$('#del').textContent='Excluir empréstimo';showProof(draft.proof);calc();
+  const was=document.querySelector('.sheet.on');close();setTimeout(()=>{open($('#form'));if(!l)$('#fName').focus()},was?260:0);
+}
+$('#addBtn').onclick=()=>openForm();
+$('#fPick').onclick=()=>$('#fFile').click();
+async function shrink(f){ // fotos grandes viram JPEG de até 1600px
+  if(!f.type.startsWith('image/')||f.size<600e3)return f;
+  try{const b=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(b.width,b.height));const c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(x=>r(x?new File([x],'comprovante.jpg',{type:'image/jpeg'}):f),'image/jpeg',.85))}catch{return f}}
+$('#fFile').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;$('#fPick').textContent='Enviando…';
+  f=await shrink(f);const ext=f.type==='application/pdf'?'pdf':(f.type.split('/')[1]||'jpg');
+  const path=`${user.id}/${crypto.randomUUID()}.${ext}`;
+  const {error}=await sb.storage.from('comprovantes').upload(path,f,{contentType:f.type});
+  if(error){toast('Falha ao enviar o arquivo.');showProof(draft.proof);return}
+  if(draft.proof&&draft.proof.path!==cur?.proof?.path)sb.storage.from('comprovantes').remove([draft.proof.path]);
+  draft.proof={path,type:f.type,preview:URL.createObjectURL(f)};showProof(draft.proof);toast('Comprovante anexado')};
+
+$('#save').onclick=async()=>{
+  const name=$('#fName').value.trim(),amount=pnum($('#fAmt').value);
+  if(!name){toast('Informe o nome.');$('#fName').focus();return}
+  if(!amount){toast('Informe o valor emprestado.');$('#fAmt').focus();return}
+  const total=pnum($('#fTot').value)||amount,paid=pnum($('#fPaid').value);
+  const l={...(cur||{}),name,phone:$('#fPhone').value.trim(),amount,total,pct:+((total-amount)/amount*100).toFixed(2),paid,start:$('#fStart').value,due:$('#fDue').value,note:$('#fNote').value.trim(),proof:draft.proof?{path:draft.proof.path,type:draft.proof.type}:null};
+  l.done=paid>=total-0.004?true:(cur?.done&&paid<total?false:!!cur?.done);
+  $('#save').disabled=true;const n=await put(l);$('#save').disabled=false;
+  if(n){if(cur?.proof?.path&&cur.proof.path!==n.proof?.path)sb.storage.from('comprovantes').remove([cur.proof.path]);close();toast(cur?'Alterações salvas':'Empréstimo registrado')}
+};
+let delArm=0;$('#del').onclick=()=>{if(Date.now()-delArm>3000){delArm=Date.now();$('#del').textContent='Toque de novo para confirmar';setTimeout(()=>$('#del').textContent='Excluir empréstimo',3000);return}
+  const l=cur;close();remove(l)};
+
+const ic={ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>',
+ cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
+ msg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.7 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>'};
+
+async function openDet(l){
+  cur=l;const s=status(l),wa=(l.phone||'').replace(/\D/g,''),waNum=wa?(wa.length<=11?'55'+wa:wa):'';
+  const text=encodeURIComponent(`Oi, ${l.name.split(' ')[0]}! Passando pra lembrar do valor de ${money(left(l))} combinado para ${dfmt(l.due)}. Obrigado!`);
+  const p=l.proof,purl=p?await signed(p.path):'';
+  $('#detBody').innerHTML=`<div class="dh"><div class="av" style="background:${col(l.name)}">${esc(ini(l.name))}</div><h3>${esc(l.name)}</h3><div class="big num">${esc(money(s==='done'?l.total:left(l)))}</div>${pillOf(l)}</div>
+  <div class="acts"><button id="dDone">${ic.ok}${s==='done'?'Reabrir':'Recebido'}</button><button id="dCal">${ic.cal}Calendário</button>${waNum?`<a href="https://wa.me/${esc(waNum)}?text=${esc(text)}" target="_blank" rel="noopener">${ic.msg}Cobrar</a>`:`<button id="dNoWa">${ic.msg}Cobrar</button>`}</div>
+  <div class="grp"><div class="kv"><span>Emprestado</span><b class="num">${esc(money(l.amount))}</b></div><div class="kv"><span>Juros</span><b class="num">${esc(fmtPct(l.pct||0))}</b></div><div class="kv"><span>Lucro</span><b class="num" style="color:var(--green)">${esc(money(l.total-l.amount))}</b></div><div class="kv"><span>Total a receber</span><b class="num">${esc(money(l.total))}</b></div><div class="kv"><span>Já recebido</span><b class="num">${esc(money(l.paid))}</b></div></div>
+  <div class="grp"><div class="kv"><span>Emprestado em</span><b>${esc(dfmt(l.start))}</b></div><div class="kv"><span>Receber em</span><b>${esc(dfmt(l.due))}</b></div>${l.phone?`<div class="kv"><span>WhatsApp</span><b class="num">${esc(l.phone)}</b></div>`:''}</div>
+  ${l.note?`<p class="gh">Observações</p><div class="grp"><div class="kv" style="padding:12px 16px;display:block">${esc(l.note)}</div></div>`:''}
+  ${p&&purl?`<p class="gh">Comprovante</p>${p.type.startsWith('image/')?`<a href="${esc(purl)}" target="_blank" rel="noopener"><img class="big-img" src="${esc(purl)}" alt="Comprovante"></a>`:`<div class="grp"><div class="kv"><span>Arquivo PDF</span><a class="lnk" href="${esc(purl)}" target="_blank" rel="noopener">Abrir</a></div></div>`}`:''}`;
+  $('#dDone').onclick=async()=>{const n={...l};if(s==='done'){n.done=false;if(n.paid>=n.total)n.paid=0}else{n.done=true;n.paid=n.total}
+    const r=await put(n);if(r){openDet(r);toast(s==='done'?'Reaberto':'Marcado como recebido')}};
+  $('#dCal').onclick=()=>ics(l);
+  const nw=$('#dNoWa');if(nw)nw.onclick=()=>toast('Adicione o WhatsApp em Editar.');
+  if(!$('#det').classList.contains('on')){close();open($('#det'))}
+}
+$('#edit').onclick=()=>openForm(cur);
+$('#list').onclick=e=>{const r=e.target.closest('.row');if(r){const l=loans.find(x=>x.id===r.dataset.id);if(l)openDet(l)}};
+$('#seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;ls.set('emp-f',filter);render()};
+$('#q').oninput=render;
+$('#alert').onclick=()=>{filter=loans.some(l=>status(l)==='late')?'late':'pend';render();$('#seg').scrollIntoView({behavior:'smooth'})};
+function openFromHash(){const id=location.hash.slice(1);if(!id)return;const l=loans.find(x=>x.id===id);if(l)openDet(l)}
+addEventListener('hashchange',openFromHash);
+
+function ics(l){
+  if(!l.due){toast('Defina a data de recebimento primeiro.');return}
+  const d=l.due.replace(/-/g,''),nd=pd(l.due);nd.setDate(nd.getDate()+1);const e=nd.getFullYear()+pad(nd.getMonth()+1)+pad(nd.getDate());
+  const clean=s=>String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');const sum=clean(`Receber ${money(left(l))} de ${l.name}`);
+  const body=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Alves Emprestimos//PT-BR','BEGIN:VEVENT','UID:'+l.id+'@alves','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z','DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+e,'SUMMARY:'+sum,
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+sum,'TRIGGER:-PT15H','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+sum,'TRIGGER:PT9H','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'text/calendar'}));a.download='lembrete.ics';a.click();
+}
+
+/* ---------- notificações ---------- */
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const b64=s=>{const p='='.repeat((4-s.length%4)%4);const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function pushState(){
+  const sw=$('#pushSw'),hint=$('#pushHint');
+  if(isIOS&&!standalone){sw.disabled=true;$('#pushNote').textContent='No iPhone: toque em Compartilhar › Adicionar à Tela de Início e abra o app por lá para ativar.';hint.classList.add('on');$('#pushHintTx').textContent='Adicione à Tela de Início para receber avisos de cobrança.';return}
+  if(!pushOK()){sw.disabled=true;$('#pushNote').textContent='Este navegador não suporta notificações.';return}
+  const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();
+  sw.checked=!!sub&&Notification.permission==='granted';hint.classList.toggle('on',!sw.checked&&Notification.permission!=='denied');
+  if(Notification.permission==='denied')$('#pushNote').textContent='Notificações bloqueadas. Libere nos ajustes do aparelho.';
+}
+async function enablePush(){
+  if(!cfg.vapidPublicKey){toast('Falta configurar a chave VAPID no servidor.');return false}
+  const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Permissão negada.');return false}
+  const reg=await navigator.serviceWorker.ready;
+  const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(cfg.vapidPublicKey)});
+  const j=sub.toJSON();
+  const {error}=await sb.from('push_subscriptions').upsert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,user_id:user.id});
+  if(error){toast('Não foi possível ativar.');return false}
+  toast('Notificações ativadas');return true;
+}
+async function disablePush(){const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();
+  if(sub){await sb.from('push_subscriptions').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe()}toast('Notificações desativadas')}
+$('#pushSw').onchange=async e=>{e.target.disabled=true;if(e.target.checked){if(!await enablePush())e.target.checked=false}else await disablePush();e.target.disabled=false;pushState()};
+$('#pushTest').onclick=async()=>{if(!pushOK()||Notification.permission!=='granted'){toast('Ative as notificações primeiro.');return}
+  const reg=await navigator.serviceWorker.ready;reg.showNotification('Vence amanhã',{body:'Exemplo: receber R$ 140,00 de Vinicius',icon:'/icons/icon-192.png',tag:'teste'})};
+$('#pushHint').onclick=()=>{$('#setBtn').click()};
+$('#setBtn').onclick=()=>{$('#defPct').value=defPct().toLocaleString('pt-BR');$('#meEmail').textContent=user?.email||'';close();open($('#set'));pushState()};
+$('#defPct').onchange=e=>{const v=pnum(e.target.value);ls.set('emp-defpct',String(v));e.target.value=v.toLocaleString('pt-BR');toast('Juros padrão: '+fmtPct(v))};
+$('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
+
+/* ---------- login ---------- */
+$('#aToggle').onclick=()=>{signup=!signup;$('#aBtn').textContent=signup?'Criar conta':'Entrar';$('#aToggle').textContent=signup?'Já tenho conta':'Criar conta';$('#authSub').textContent=signup?'Crie seu acesso pessoal.':'Entre para ver seus empréstimos.';$('#aPass').autocomplete=signup?'new-password':'current-password'};
+$('#authForm').onsubmit=async e=>{e.preventDefault();$('#aErr').textContent='';$('#aBtn').disabled=true;
+  const email=$('#aEmail').value.trim(),password=$('#aPass').value;
+  const r=signup?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
+  $('#aBtn').disabled=false;
+  if(r.error){$('#aErr').textContent=/invalid/i.test(r.error.message)?'E-mail ou senha incorretos.':r.error.message;return}
+  if(signup&&!r.data.session){$('#aErr').textContent='Conta criada. Confirme pelo link no seu e-mail e depois entre.';return}
+  start(r.data.session.user)};
+
+function start(u){user=u;$('#auth').hidden=true;$('#app').hidden=false;load();pushState()}
+
+async function boot(){
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  try{cfg=await (await fetch('/api/config')).json()}catch{cfg={}}
+  if(!cfg.supabaseUrl){$('#auth').hidden=false;$('#aErr').textContent='Servidor sem configuração do Supabase.';return}
+  const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
+  sb=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true}});
+  const {data:{session}}=await sb.auth.getSession();
+  if(session)start(session.user);else $('#auth').hidden=false;
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)load()});
+}
+boot();
+</script>
+</body>
+</html>

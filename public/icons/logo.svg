@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2c2c2e"/>
+      <stop offset="1" stop-color="#0b0b0c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".78" cy=".18" r=".65">
+      <stop offset="0" stop-color="#0a84ff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#0a84ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#30d158"/>
+      <stop offset="1" stop-color="#64d2ff"/>
+    </linearGradient>
+    <linearGradient id="a" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#d1d1d6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="228" fill="url(#bg)"/>
+  <rect width="1024" height="1024" rx="228" fill="url(#glow)"/>
+  <path d="M292 792 L512 236 L732 792" fill="none" stroke="url(#a)" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="512" cy="612" r="118" fill="url(#coin)" stroke="#1c1c1e" stroke-width="34"/>
+  <path d="M512 552 v120 M472 592 l40 -40 l40 40" fill="none" stroke="#0b0b0c" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
