@@ -61,3 +61,24 @@ create policy "comprovantes own" on storage.objects
   for all to authenticated
   using (bucket_id = 'comprovantes' and (storage.foldername(name))[1] = (select auth.uid())::text)
   with check (bucket_id = 'comprovantes' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- Pagamentos só de juros (o vencimento avança 7 dias e o saldo continua o mesmo)
+create table if not exists public.loan_payments (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  loan_id     uuid not null references public.loans(id) on delete cascade,
+  amount      numeric(12,2) not null check (amount > 0),
+  kind        text not null default 'juros' check (kind in ('juros','parcial','quitacao')),
+  paid_on     date not null default current_date,
+  due_before  date,
+  due_after   date,
+  created_at  timestamptz not null default now()
+);
+create index if not exists loan_payments_loan on public.loan_payments (loan_id, paid_on desc);
+create index if not exists loan_payments_user on public.loan_payments (user_id);
+alter table public.loan_payments enable row level security;
+drop policy if exists "own payments" on public.loan_payments;
+create policy "own payments" on public.loan_payments
+  for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id and exists (select 1 from public.loans l where l.id = loan_id and l.user_id = (select auth.uid())));

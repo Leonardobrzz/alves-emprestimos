@@ -124,7 +124,11 @@ button{cursor:pointer;border:0;background:none;min-height:44px}
 .dh .big{color:var(--ink);font-size:38px;margin:6px 0 4px}
 .kv{display:flex;justify-content:space-between;gap:12px;min-height:46px;align-items:center;padding:0 16px;position:relative;font-size:16px}
 .kv span:first-child{color:var(--mute)}
-.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.acts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-bottom:18px}
+.acts .arm{background:var(--blue);color:#fff}
+.hp{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:54px;padding:8px 16px;position:relative;font-size:16px}
+.hp small{display:block;font-size:13px;color:var(--mute)}
+.hp .lnk{font-size:15px;min-height:36px}
 .acts button,.acts a{background:var(--card);border-radius:14px;color:var(--blue);font-size:13px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 4px;text-decoration:none;min-height:66px}
 .acts svg{width:22px;height:22px}
 .big-img{width:100%;border-radius:14px;display:block;margin-bottom:18px;background:var(--card)}
@@ -264,7 +268,7 @@ const col=n=>{let h=0;for(const c of n||'')h=(h*31+c.charCodeAt(0))>>>0;return C
 const ini=n=>(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const ls={get:(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
 
-let sb,cfg,user,loans=[],filter=ls.get('emp-f','pend'),cur=null,draft={},signup=false;
+let sb,cfg,user,loans=[],pays={},filter=ls.get('emp-f','pend'),cur=null,draft={},signup=false;
 const defPct=()=>pnum(ls.get('emp-defpct','40'));
 let tt;const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2600)};
 
@@ -277,6 +281,8 @@ async function load(){
   const {data,error}=await sb.from('loans').select('*').order('due_date',{ascending:true,nullsFirst:false});
   if(error){toast('Sem conexão. Mostrando o último salvo.');try{loans=JSON.parse(ls.get('emp-cache','[]'))}catch{}}
   else{loans=data.map(fromRow);ls.set('emp-cache',JSON.stringify(loans))}
+  const pr=await sb.from('loan_payments').select('*').order('paid_on',{ascending:false}).order('created_at',{ascending:false});
+  if(!pr.error){pays={};for(const p of pr.data)(pays[p.loan_id]??=[]).push(p);ls.set('emp-pays',JSON.stringify(pays))}else{try{pays=JSON.parse(ls.get('emp-pays','{}'))}catch{}}
   render();openFromHash();
 }
 async function put(l){
@@ -298,6 +304,9 @@ async function signed(path){if(urlCache[path])return urlCache[path];const {data}
 
 /* ---------- lista ---------- */
 const left=l=>Math.max(0,(+l.total||0)-(+l.paid||0));
+const jur=l=>Math.max(0,(+l.total||0)-(+l.amount||0)); // juros de uma semana
+const jurPaid=l=>(pays[l.id]||[]).filter(p=>p.kind==='juros').reduce((a,p)=>a+(+p.amount||0),0);
+const addDays=(s,n)=>{const d=pd(s)||pd(todayStr());d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const status=l=>{if(l.done||left(l)<=0.004)return'done';const d=days(l.due);if(d===null)return'open';if(d<0)return'late';if(d<=3)return'soon';return'open'};
 const pillOf=l=>{const s=status(l),d=days(l.due);
   if(s==='done')return'<span class="pill p-ok">Recebido</span>';
@@ -313,7 +322,7 @@ function render(){
   const pc=tot?Math.round(paid/tot*100):0;
   $('#hBar').style.width=pc+'%';$('#hPct').textContent=pc+'% recebido';$('#hRec').textContent='Recebido '+money(paid);
   $('#sLent').textContent=money(act.reduce((a,l)=>a+(+l.amount||0),0));
-  $('#sProfit').textContent=money(loans.reduce((a,l)=>a+((+l.total||0)-(+l.amount||0)),0));
+  $('#sProfit').textContent=money(loans.reduce((a,l)=>a+((+l.total||0)-(+l.amount||0))+jurPaid(l),0));
   const late=act.filter(l=>status(l)==='late'),soon=act.filter(l=>status(l)==='soon');
   $('#sLate').textContent=money(late.reduce((a,l)=>a+left(l),0));
   const msg=[];
@@ -385,21 +394,41 @@ let delArm=0;$('#del').onclick=()=>{if(Date.now()-delArm>3000){delArm=Date.now()
 
 const ic={ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>',
  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
+ pct:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>',
  msg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.7 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>'};
 
 async function openDet(l){
   cur=l;const s=status(l),wa=(l.phone||'').replace(/\D/g,''),waNum=wa?(wa.length<=11?'55'+wa:wa):'';
   const text=encodeURIComponent(`Oi, ${l.name.split(' ')[0]}! Passando pra lembrar do valor de ${money(left(l))} combinado para ${dfmt(l.due)}. Obrigado!`);
   const p=l.proof,purl=p?await signed(p.path):'';
+  const jp=(pays[l.id]||[]).filter(x=>x.kind==='juros');
   $('#detBody').innerHTML=`<div class="dh"><div class="av" style="background:${col(l.name)}">${esc(ini(l.name))}</div><h3>${esc(l.name)}</h3><div class="big num">${esc(money(s==='done'?l.total:left(l)))}</div>${pillOf(l)}</div>
-  <div class="acts"><button id="dDone">${ic.ok}${s==='done'?'Reabrir':'Recebido'}</button><button id="dCal">${ic.cal}Calendário</button>${waNum?`<a href="https://wa.me/${esc(waNum)}?text=${esc(text)}" target="_blank" rel="noopener">${ic.msg}Cobrar</a>`:`<button id="dNoWa">${ic.msg}Cobrar</button>`}</div>
-  <div class="grp"><div class="kv"><span>Emprestado</span><b class="num">${esc(money(l.amount))}</b></div><div class="kv"><span>Juros</span><b class="num">${esc(fmtPct(l.pct||0))}</b></div><div class="kv"><span>Lucro</span><b class="num" style="color:var(--green)">${esc(money(l.total-l.amount))}</b></div><div class="kv"><span>Total a receber</span><b class="num">${esc(money(l.total))}</b></div><div class="kv"><span>Já recebido</span><b class="num">${esc(money(l.paid))}</b></div></div>
+  <div class="acts"><button id="dDone">${ic.ok}${s==='done'?'Reabrir':'Recebido'}</button>${s!=='done'&&jur(l)>0?`<button id="dJur">${ic.pct}Só juros</button>`:''}<button id="dCal">${ic.cal}Calendário</button>${waNum?`<a href="https://wa.me/${esc(waNum)}?text=${esc(text)}" target="_blank" rel="noopener">${ic.msg}Cobrar</a>`:`<button id="dNoWa">${ic.msg}Cobrar</button>`}</div>
+  <div class="grp"><div class="kv"><span>Emprestado</span><b class="num">${esc(money(l.amount))}</b></div><div class="kv"><span>Juros</span><b class="num">${esc(fmtPct(l.pct||0))}</b></div><div class="kv"><span>Lucro</span><b class="num" style="color:var(--green)">${esc(money(l.total-l.amount))}</b></div><div class="kv"><span>Total a receber</span><b class="num">${esc(money(l.total))}</b></div><div class="kv"><span>Já recebido</span><b class="num">${esc(money(l.paid))}</b></div>${jp.length?`<div class="kv"><span>Juros já pagos</span><b class="num" style="color:var(--green)">${esc(money(jurPaid(l)))} · ${jp.length}×</b></div>`:''}</div>
   <div class="grp"><div class="kv"><span>Emprestado em</span><b>${esc(dfmt(l.start))}</b></div><div class="kv"><span>Receber em</span><b>${esc(dfmt(l.due))}</b></div>${l.phone?`<div class="kv"><span>WhatsApp</span><b class="num">${esc(l.phone)}</b></div>`:''}</div>
+  ${jp.length?`<p class="gh">Pagamentos só de juros</p><div class="grp">${jp.map((p,i)=>`<div class="hp"><span><b class="num">${esc(money(p.amount))}</b><small>Pago em ${esc(dfmt(p.paid_on))}${p.due_after?' · vencimento passou para '+esc(dfmt(p.due_after)):''}</small></span>${i===0?`<button class="lnk" id="dUndo" data-id="${esc(p.id)}">Desfazer</button>`:''}</div>`).join('')}</div>`:''}
   ${l.note?`<p class="gh">Observações</p><div class="grp"><div class="kv" style="padding:12px 16px;display:block">${esc(l.note)}</div></div>`:''}
   ${p&&purl?`<p class="gh">Comprovante</p>${p.type.startsWith('image/')?`<a href="${esc(purl)}" target="_blank" rel="noopener"><img class="big-img" src="${esc(purl)}" alt="Comprovante"></a>`:`<div class="grp"><div class="kv"><span>Arquivo PDF</span><a class="lnk" href="${esc(purl)}" target="_blank" rel="noopener">Abrir</a></div></div>`}`:''}`;
   $('#dDone').onclick=async()=>{const n={...l};if(s==='done'){n.done=false;if(n.paid>=n.total)n.paid=0}else{n.done=true;n.paid=n.total}
     const r=await put(n);if(r){openDet(r);toast(s==='done'?'Reaberto':'Marcado como recebido')}};
   $('#dCal').onclick=()=>ics(l);
+  const dj=$('#dJur');if(dj){let arm=0;dj.onclick=async()=>{
+    const v=jur(l),nd=addDays(l.due,7);
+    if(Date.now()-arm>4000){arm=Date.now();dj.classList.add('arm');dj.innerHTML=`${ic.pct}Confirmar ${esc(money(v))}`;setTimeout(()=>{if(dj.isConnected){dj.classList.remove('arm');dj.innerHTML=`${ic.pct}Só juros`}},4000);return}
+    dj.disabled=true;
+    const {data:pay,error}=await sb.from('loan_payments').insert({loan_id:l.id,amount:v,kind:'juros',paid_on:todayStr(),due_before:l.due||null,due_after:nd}).select().single();
+    if(error){dj.disabled=false;toast('Não foi possível registrar.');return}
+    const r=await put({...l,due:nd});
+    if(!r){await sb.from('loan_payments').delete().eq('id',pay.id);dj.disabled=false;return}
+    (pays[l.id]??=[]).unshift(pay);ls.set('emp-pays',JSON.stringify(pays));render();
+    openDet(r);toast(`Juros de ${money(v)} recebido · volta ${money(left(r))} em ${dfmt(nd)}`)}}
+  const du=$('#dUndo');if(du){let arm=0;du.onclick=async()=>{
+    if(Date.now()-arm>3000){arm=Date.now();du.textContent='Confirmar';setTimeout(()=>{if(du.isConnected)du.textContent='Desfazer'},3000);return}
+    const pay=(pays[l.id]||[]).find(x=>x.id===du.dataset.id);if(!pay)return;du.disabled=true;
+    const {error}=await sb.from('loan_payments').delete().eq('id',pay.id);
+    if(error){du.disabled=false;toast('Não foi possível desfazer.');return}
+    pays[l.id]=pays[l.id].filter(x=>x.id!==pay.id);ls.set('emp-pays',JSON.stringify(pays));
+    const r=await put({...l,due:pay.due_before||''});openDet(r||l);toast('Pagamento de juros desfeito')}}
   const nw=$('#dNoWa');if(nw)nw.onclick=()=>toast('Adicione o WhatsApp em Editar.');
   if(!$('#det').classList.contains('on')){close();open($('#det'))}
 }
