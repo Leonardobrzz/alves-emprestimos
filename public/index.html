@@ -317,9 +317,11 @@ const pillOf=l=>{const s=status(l),d=days(l.due);
 function render(){
   const act=loans.filter(l=>status(l)!=='done');
   const tot=loans.reduce((a,l)=>a+(+l.total||0),0);
-  const paid=loans.reduce((a,l)=>a+(status(l)==='done'?(+l.total||0):Math.min(+l.paid||0,+l.total||0)),0);
-  $('#hTotal').textContent=money(act.reduce((a,l)=>a+left(l),0));
-  const pc=tot?Math.round(paid/tot*100):0;
+  const jurAll=loans.reduce((a,l)=>a+jurPaid(l),0);
+  const paid=loans.reduce((a,l)=>a+(status(l)==='done'?(+l.total||0):Math.min(+l.paid||0,+l.total||0)),0)+jurAll; // inclui pagamentos só de juros
+  const falta=act.reduce((a,l)=>a+left(l),0);
+  $('#hTotal').textContent=money(falta);
+  const pc=paid+falta?Math.round(paid/(paid+falta)*100):0;
   $('#hBar').style.width=pc+'%';$('#hPct').textContent=pc+'% recebido';$('#hRec').textContent='Recebido '+money(paid);
   $('#sLent').textContent=money(act.reduce((a,l)=>a+(+l.amount||0),0));
   $('#sProfit').textContent=money(loans.reduce((a,l)=>a+((+l.total||0)-(+l.amount||0))+jurPaid(l),0));

@@ -1,4 +1,4 @@
-const CACHE = 'alves-v4';
+const CACHE = 'alves-v5';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/logo.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/config.json', '/vendor/supabase.js'];
 
 self.addEventListener('install', e => {
